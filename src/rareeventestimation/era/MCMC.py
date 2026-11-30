@@ -127,13 +127,13 @@ class MCMC:
                 ucand = np.random.normal(loc=rhok * u0, scale=self.sigmafk)
 
                 # Evaluate limit-state function
-                gcand = self.limit_state_fun_current(ucand)
+                gcand = np.squeeze(self.limit_state_fun_current(ucand))
 
                 # compute acceptance probability
                 acceptance_rate = norm.cdf(-gcand / self.sigma) / norm.cdf(
                     -g0 / self.sigma
                 )
-                alpha = min(1, acceptance_rate)
+                alpha = min(1, np.squeeze(acceptance_rate))
                 self.alphak[k] = self.alphak[k] + alpha / (self.lenchain + self.burn)
 
                 # check if sample is accepted
@@ -206,7 +206,7 @@ class MCMC:
                 ucand = ucandidates[z, :]
 
                 # Evaluate limit-state function
-                gcand = self.limit_state_fun_current(ucand)
+                gcand = np.squeeze(self.limit_state_fun_current(ucand))
 
                 acceptance_rate = (
                     sp.stats.norm.cdf(-gcand / self.sigma)
@@ -231,7 +231,7 @@ class MCMC:
                     )
                 )
 
-                alpha = min(1, acceptance_rate)
+                alpha = min(1, np.squeeze(acceptance_rate))
                 self.alphak[k] = self.alphak[k] + alpha / (self.lenchain + self.burn)
 
                 # check if sample is accepted

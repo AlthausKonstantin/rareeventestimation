@@ -230,7 +230,7 @@ def SIS_aCS(
                 # ucand = np.random.multivariate_normal(u0*lam, np.identity(dim) * (1 - lam ** 2))
 
                 # Evaluate limit-state function
-                gcand = g(ucand)
+                gcand = np.squeeze(g(ucand))
 
                 # compute acceptance probability
                 alpha = min(

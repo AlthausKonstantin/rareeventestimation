@@ -215,7 +215,7 @@ def SIS_GM(
                 )
 
                 # Evaluate limit-state function
-                gcand = g(ucand)
+                gcand = np.squeeze(g(ucand))
 
                 # compute acceptance probability
                 pdfn = 0
