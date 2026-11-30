@@ -1050,8 +1050,8 @@ class ENKF(Solver):
             )
         except Exception as e:
             warning(str(e))
-            Solution(
-                zeros(0),
+            return Solution(
+                zeros((1, 0, 0)),
                 array([nan]),
                 zeros((1, 0)) * nan,
                 array([nan]),
@@ -1173,8 +1173,8 @@ class SIS(Solver):
                 )
         except Exception as e:
             warning(str(e))
-            Solution(
-                zeros(0, 0),
+            return Solution(
+                zeros((1, N, 0)),
                 array([nan]),
                 zeros((1, N)) * nan,
                 array([nan]),
