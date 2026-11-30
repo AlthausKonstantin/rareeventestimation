@@ -85,7 +85,7 @@ def sis(
     accrate = list()  # space for acceptance rate
     sk = list()  # space for expected weights
     sigmak = np.zeros([max_it + 1])  # space for sigmak
-    sigmak[0] = np.infty  # first entry in 'sigmak' is infinity
+    sigmak[0] = np.inf  # first entry in 'sigmak' is infinity
 
     number_fun_eval = 0
     computational_cost = 0
