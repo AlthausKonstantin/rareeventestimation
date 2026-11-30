@@ -75,7 +75,7 @@ def SIS_aCS(
 ):
     if seed is not None:
         random.seed(seed=seed)
-    if (N * p != np.fix(N * p)) or (1 / p != np.fix(1 / p)):
+    if (N * p != np.trunc(N * p)) or (1 / p != np.trunc(1 / p)):
         raise RuntimeError(
             "N*p and 1/p must be positive integers. Adjust N and p accordingly"
         )
