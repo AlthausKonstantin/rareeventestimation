@@ -130,7 +130,7 @@ def EigFcnKL(correlationlength, numberroots):
 
 def diffusion_equation_solve(h, theta, mu, sigma, function_values):
     # mesh width and number dof( = number of edges resp.of faces)
-    n_vertices = np.int(h**-1 + 1)
+    n_vertices = int(h**-1 + 1)
     n_ele = n_vertices - 1
 
     # Quadrature weights
