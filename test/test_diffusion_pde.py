@@ -27,11 +27,9 @@ def test_DiffusionPDE():
     problem = ree.DiffusionPDE(dirichlet_hom, diffusion_term, rhs, n)
     problem.solve()
     assert np.amax(np.abs(u_true(np.linspace(0, 1, n)) - problem.solution)) < 1e-3
-    return problem
 
 
 def test_dirichlet_conditions():
     problem = ree.DiffusionPDE(dirichlet_inhom, diffusion_term, lambda x: 0, n)
     problem.solve()
     assert np.amax(np.abs(dirichlet_inhom - problem.solution[[0, -1]])) < 1e-10
-    return problem
