@@ -52,3 +52,31 @@ def test_sis_vmfnm_evaluates_one_batch_per_mcmc_step():
     assert set(shapes[1:]) == {(50, 2)}
     assert (len(shapes) - 1) % 10 == 0
     assert sol.costs == sum(s[0] for s in shapes)
+
+
+def test_enkf_evaluates_the_final_sample_in_one_call():
+    for m in ["GM", "vMFNM"]:
+        sol, shapes = solve_counting(ree.ENKF(seed=1, mixture_model=m))
+        batches = [s for s in shapes if s == (500, 2)]
+        # initial ensemble, one per iteration, and the final importance sample
+        assert len(batches) == sol.num_steps + 2
+        assert sol.costs == 500 * len(batches)
+
+
+def lsf_point_returns_array(x):
+    """Returns shape (1,) for a single point, shape (n,) for n points."""
+    x = np.asarray(x)
+    if x.ndim == 1:
+        return np.array([-np.sum(x) / np.sqrt(len(x)) + 3.0])
+    return -np.sum(x, axis=-1) / np.sqrt(x.shape[-1]) + 3.0
+
+
+def test_enkf_works_with_an_lsf_that_returns_arrays_for_points():
+    # on master the final step stopped with
+    # "setting an array element with a sequence."
+    for m in ["GM", "vMFNM"]:
+        prob = ree.NormalProblem(lsf_point_returns_array, 2, 300)
+        prob.set_sample(300, seed=3)
+        sol = ree.ENKF(seed=1, mixture_model=m).solve(prob)
+        assert sol.msg == "Success", f"{m}: {sol.msg}"
+        assert 0 < sol.prob_fail_hist[-1] < 1
