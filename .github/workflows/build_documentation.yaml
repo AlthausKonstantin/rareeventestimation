@@ -9,14 +9,14 @@ jobs:
 
     steps:
 
-    - uses: actions/checkout@v4
-    # Standard drop-in approach that should work for most people.
-    - uses: ammaraskar/sphinx-action@master
+    - uses: actions/checkout@v7
+    - uses: actions/setup-python@v7
       with:
-        docs-folder: "docs/"
-        build-command: "sphinx-build -b html source/ build/html"
-        pre-build-command: "pip install $GITHUB_WORKSPACE && pip install --force-reinstall myst-parser sphinx-book-theme 'docutils<0.20,>=0.18' 'Jinja2>=3.0'"
-
+        python-version: '3.14'
+    - name: Install the package and sphinx
+      run: pip install . sphinx -r docs/source/requirements.txt
+    - name: Build documentation
+      run: sphinx-build -b html docs/source docs/build/html
 
     - name: Commit documentation changes
       run: |
