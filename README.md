@@ -27,7 +27,7 @@ import rareeventestimation as ree
 from numpy import ndarray, sum, sqrt
 
 # define problem with normal distribution:
-# lsf does not need to be vectorized
+# the lsf gets an array of shape (n, d) and returns n values
 def my_lsf(x: ndarray) -> ndarray:
     """Affine limit state function
     
@@ -49,6 +49,18 @@ solver = ree.CBREE()
 solution = solver.solve(problem)
 print(solution.prob_fail_hist[-1]) # print estimate of last (=best) iteration
 ``` 
+
+### Vectorized limit state functions
+CBREE, EnKF and CMC always call the limit state function with an array of shape `(n, d)` and expect `n` values back.
+SIS calls it one point at a time by default, so it also works with a function that only knows single points.
+If your function evaluates arrays, tell the problem:
+```python
+problem = ree.NormalProblem(my_lsf, prob_dim, sample_size, vectorized=True)
+```
+Then SIS passes whole batches to the function: the initial sample in one call, and one call per Markov chain step for all chains.
+With `mixture_model="aCS"` the chains are adapted in groups, so there is one call per step for each group.
+This matters for an expensive function that is much cheaper per point in a batch, for example a simulation of many trajectories at once.
+The estimates do not change.
 
 ## Features
 -  Implementation of the Consensus-Based Rare Event Estimation

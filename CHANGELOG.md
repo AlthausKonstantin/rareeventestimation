@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+- `Problem` and `NormalProblem` take `vectorized=True` for a limit state function that evaluates arrays of points. SIS then evaluates batches instead of single points.
+- SIS advances its Markov chains together, with one call of the limit state function per step (aCS: per step and group of chains). It draws the same random numbers in the same order as before, so it gives the same estimates for a given seed.
+- EnKF evaluates the final importance sample in one call and no longer evaluates the limit state function at the ensemble mean in every step.
+- SIS and EnKF work with a limit state function that returns shape `(1,)` for a point or `(n, 1)` for `n` points.
+- SIS and EnKF with `mixture_model="vMFNM"` are reproducible with a seed. Their estimates for a given seed differ from v0.4.0, which ignored the seed in the vMFNM sampler.
+- the EnKF tests run both mixture models.
+
 ## v0.4.0
 - works with numpy 1.26 and numpy 2, tested with python 3.11 and 3.14. Python 3.8 and 3.9 are dropped.
 - replaced everything that was removed or deprecated: `distutils`, `np.infty`, `np.int`, `np.fix`, `numpy.matlib`.
