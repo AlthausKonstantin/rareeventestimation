@@ -18,6 +18,10 @@ concurrency:
 jobs:
   build_pdf:
     runs-on: ubuntu-latest
+    env:
+      # in a kernel plotly only emits its json mime type, which
+      # jupyter-book drops. render static svgs instead.
+      PLOTLY_RENDERER: svg
     steps:
       #----------------------------------------------
       #       check-out repo and set-up python
