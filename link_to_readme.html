@@ -364,7 +364,10 @@
             <nav aria-label="Page">
                 <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#installation">Installation</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#introduction-and-usage">Introduction and Usage</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#introduction-and-usage">Introduction and Usage</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#vectorized-limit-state-functions">Vectorized limit state functions</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#features">Features</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#about">About</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#content">Content</a></li>
@@ -410,7 +413,7 @@ Here is an example with the standard assumption <span class="math notranslate no
 <span class="kn">from</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="kn">import</span> <span class="n">ndarray</span><span class="p">,</span> <span class="nb">sum</span><span class="p">,</span> <span class="n">sqrt</span>
 
 <span class="c1"># define problem with normal distribution:</span>
-<span class="c1"># lsf does not need to be vectorized</span>
+<span class="c1"># the lsf gets an array of shape (n, d) and returns n values</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">my_lsf</span><span class="p">(</span><span class="n">x</span><span class="p">:</span> <span class="n">ndarray</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">ndarray</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Affine limit state function</span>
 <span class="sd">    </span>
@@ -433,6 +436,20 @@ Here is an example with the standard assumption <span class="math notranslate no
 <span class="nb">print</span><span class="p">(</span><span class="n">solution</span><span class="o">.</span><span class="n">prob_fail_hist</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="c1"># print estimate of last (=best) iteration</span>
 </pre></div>
 </div>
+<section id="vectorized-limit-state-functions">
+<h3>Vectorized limit state functions<a class="headerlink" href="#vectorized-limit-state-functions" title="Link to this heading">#</a></h3>
+<p>CBREE, EnKF and CMC always call the limit state function with an array of shape <code class="docutils literal notranslate"><span class="pre">(n,</span> <span class="pre">d)</span></code> and expect <code class="docutils literal notranslate"><span class="pre">n</span></code> values back.
+SIS calls it one point at a time by default, so it also works with a function that only knows single points.
+If your function evaluates arrays, tell the problem:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span class="n">problem</span> <span class="o">=</span> <span class="n">ree</span><span class="o">.</span><span class="n">NormalProblem</span><span class="p">(</span><span class="n">my_lsf</span><span class="p">,</span> <span class="n">prob_dim</span><span class="p">,</span> <span class="n">sample_size</span><span class="p">,</span> <span class="n">vectorized</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</pre></div>
+</div>
+<p>Then SIS passes whole batches to the function: the initial sample in one call, and one call per Markov chain step for all chains.
+With <code class="docutils literal notranslate"><span class="pre">mixture_model=&quot;aCS&quot;</span></code> the chains are adapted in groups, so there is one call per step for each group.
+This matters for an expensive function that is much cheaper per point in a batch, for example a simulation of many trajectories at once.
+The estimates do not change.
+The built-in problems, such as <code class="docutils literal notranslate"><span class="pre">ree.prob_convex</span></code> or <code class="docutils literal notranslate"><span class="pre">ree.make_linear_problem(d)</span></code>, are vectorized already.</p>
+</section>
 </section>
 <section id="features">
 <h2>Features<a class="headerlink" href="#features" title="Link to this heading">#</a></h2>
@@ -568,7 +585,10 @@ F. Wagner, I. Papaioannou, and E. Ullmann, The ensemble kalman ﬁlter for rare 
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#installation">Installation</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#introduction-and-usage">Introduction and Usage</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#introduction-and-usage">Introduction and Usage</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#vectorized-limit-state-functions">Vectorized limit state functions</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#features">Features</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#about">About</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#content">Content</a></li>
