@@ -1123,7 +1123,7 @@ class SIS(Solver):
         N = prob.sample.shape[0]
         d = prob.sample.shape[1]
         p = self.num_chains_wrt_sample
-        my_lsf = Vectorizer(prob.lsf, d)
+        my_lsf = Vectorizer(prob.lsf, d, vectorized=getattr(prob, "vectorized", False))
         if self.fixed_initial_sample:
             initial_sample = deepcopy(prob.sample)
         else:

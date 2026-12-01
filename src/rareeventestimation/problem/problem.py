@@ -22,6 +22,7 @@ class Problem:
         eranataf_dist=None,
         hints=None,
         name=None,
+        vectorized=False,
     ):
         """
         Make an instance of the Problem class.
@@ -35,8 +36,13 @@ class Problem:
             eranataf_dist ([type], optional): Target distribution as an instance of the ERANataf class. Defaults to None.
             hints (dict, optional): Dictionary with keyword arguments for solver
             name (str,optional): Name of problem for stringification
+            vectorized (bool, optional): Whether `lsf` accepts a 2-d array of shape `(n, d)`
+                and returns the `n` values of its rows. Then SIS passes whole batches of
+                points to `lsf` instead of one point at a time, and `lsf` only gets 2-d
+                arrays. Defaults to False.
         """
         self.lsf = lsf
+        self.vectorized = vectorized
         self.e_fun = e_fun
         self.sample = sample
         self.prob_fail_true = prob_fail_true
@@ -89,6 +95,7 @@ class NormalProblem(Problem):
         mpp=None,
         hints=None,
         name=None,
+        vectorized=False,
     ):
         """
         Constructor if distribution is standard normal.
@@ -103,6 +110,8 @@ class NormalProblem(Problem):
                 Can be used for performance evaluations in postprocessing.
             hints (dict, optional): Dictionary with keyword arguments for solver.
             name (str,optional): Name of problem for stringification.
+            vectorized (bool, optional): Whether `lsf` accepts a 2-d array of shape `(n, d)`
+                and returns the `n` values of its rows. Defaults to False.
         """
 
         # Define distribution as an ERANataf
@@ -127,6 +136,7 @@ class NormalProblem(Problem):
             eranataf_dist=eranataf_dist,
             hints=hints,
             name=name,
+            vectorized=vectorized,
         )
 
 
@@ -141,22 +151,28 @@ class Vectorizer:
 
     num_evals = 0
 
-    def __init__(self, lsf: Callable, d: int, lsf_2d=None, lsf_msh=None) -> None:
+    def __init__(
+        self, lsf: Callable, d: int, lsf_2d=None, lsf_msh=None, vectorized=False
+    ) -> None:
         """Write the the callable method for dispatching based on `lsf`.
         Very slow implementation of the array and mehsgird evaluations!
         Args:
             lsf (Callable[[1-d array], float]): The limit state function with a single argument corresponding to a point evaluation
             d [int]: Dimension of `lsf`'s domain.
             lsf_2d (Callable[[2-d array], 1-d array]): The limit state function with a single argument corresponding to a 2-d array of shape `(n,d)`, returning a 1-d array of length `n` with the lsf evaluations in the points defined by the rows of the 2-d array.
+            vectorized (bool): Whether `lsf` itself evaluates 2-d arrays row by row. If True, `lsf` only gets 2-d arrays: arrays of points go straight to it (unless `lsf_2d` is given) and a single point goes in as an array with one row. Otherwise `lsf` is called once per row.
         """
         if isinstance(lsf, Vectorizer):
             self.d = lsf.d
             self.lsf_1d = lsf.lsf_1d
             self.lsf_2d = lsf.lsf_2d
             self.lsf_msh = lsf.lsf_msh
+            self.vectorized = lsf.vectorized
             self.num_evals = 0
         else:
-            if lsf_2d is None:
+            if lsf_2d is None and vectorized:
+                lsf_2d = lsf
+            elif lsf_2d is None:
 
                 def lsf_2d(xx):
                     return apply_along_axis(lsf, 1, xx)
@@ -174,6 +190,7 @@ class Vectorizer:
             self.lsf_1d = lsf
             self.lsf_2d = lsf_2d
             self.lsf_msh = lsf_msh
+            self.vectorized = vectorized
 
     def __call__(self, *args):
         """Dispatch to different versions of the limit state function.
@@ -185,6 +202,9 @@ class Vectorizer:
         if len(args) == 1 and args[0].shape == (self.d,):
             # Single point evaluation
             self.num_evals = self.num_evals + 1
+            if self.vectorized:
+                # a vectorized lsf only gets 2-d arrays, here with one row
+                return self.lsf_2d(args[0][None, :])[0]
             return self.lsf_1d(args[0])
         if len(args) == 1 and args[0].ndim == 2 and args[0].shape[1] == self.d:
             # Evaluation of rows
