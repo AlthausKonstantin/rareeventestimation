@@ -44,3 +44,11 @@ def test_sis_acs_evaluates_one_batch_per_group_and_step():
     assert set(shapes[1:]) == {(10, 2)}
     assert (len(shapes) - 1) % 50 == 0
     assert sol.costs == sum(s[0] for s in shapes)
+
+
+def test_sis_vmfnm_evaluates_one_batch_per_mcmc_step():
+    sol, shapes = solve_counting(ree.SIS(seed=1, mixture_model="vMFNM"))
+    assert shapes[0] == (500, 2)
+    assert set(shapes[1:]) == {(50, 2)}
+    assert (len(shapes) - 1) % 10 == 0
+    assert sol.costs == sum(s[0] for s in shapes)
