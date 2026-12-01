@@ -52,7 +52,7 @@ jobs:
       - name: Set up test suite
         run: |
           source .venv/bin/activate
-          pip install  coverage coverage-badge nbmake kaleido
+          pip install coverage anybadge nbmake kaleido
       - name: Run tests
         run: |
           source .venv/bin/activate
@@ -66,7 +66,10 @@ jobs:
           source .venv/bin/activate
           pytest --nbmake --nbmake-timeout=300000 docs/figures_thesis/*.ipynb
       - name: Make Coverage Badge
-        uses: tj-actions/coverage-badge-py@v2
+        run: |
+          source .venv/bin/activate
+          total=$(coverage report --format=total)
+          anybadge --value="$total" --file=coverage.svg --overwrite coverage
 
       - name: Verify Changed files
         uses: tj-actions/verify-changed-files@v17
