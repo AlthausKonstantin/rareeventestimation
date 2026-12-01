@@ -9,6 +9,7 @@
 - the EnKF tests run both mixture models.
 - CMC checks that the limit state function returns one value per point. It accepts shape `(n, 1)`, and it returns `nan` with the error message instead of an estimate if no batch could be evaluated.
 - CMC stops at the first batch in which the limit state function fails, instead of trying every batch again.
+- `SIS` and `ENKF` raise a `TypeError` for a keyword argument they do not know, instead of ignoring it. Their keywords and defaults are unchanged.
 
 ## v0.4.0
 - works with numpy 1.26 and numpy 2, tested with python 3.11 and 3.14. Python 3.8 and 3.9 are dropped.
