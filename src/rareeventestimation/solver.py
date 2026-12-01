@@ -53,7 +53,7 @@ from rareeventestimation.utilities import (
 
 from rareeventestimation.enkf.EnKF_rare_events import EnKF_rare_events
 from rareeventestimation.era.ERANataf import ERANataf
-from rareeventestimation.problem.problem import Vectorizer
+from rareeventestimation.problem.problem import Vectorizer, values_per_point
 from rareeventestimation.sis.SIS_aCS import SIS_aCS
 from rareeventestimation.sis.SIS_GM import SIS_GM
 from rareeventestimation.mls2mc.SIS_VMFNM import sis
@@ -1246,7 +1246,9 @@ class CMC(Solver):
                 # evaluate this batch
                 prob.set_sample(current_batch_size, seed=batch_seed)
                 final_sample[cost : cost + current_batch_size, ...] = prob.sample
-                lsf_evals[cost : cost + current_batch_size] = prob.lsf(prob.sample)
+                lsf_evals[cost : cost + current_batch_size] = values_per_point(
+                    prob.lsf(prob.sample), current_batch_size
+                )
                 cost += current_batch_size
                 pf = sum(lsf_evals[0:cost] <= 0) / cost
                 cvar = variation(lsf_evals[0:cost] <= 0, nan_policy="omit")
@@ -1258,6 +1260,9 @@ class CMC(Solver):
                 print(traceback.format_exc())
                 msg = str(e)
         prob.sample = final_sample
+        if cost == 0:
+            # no batch was evaluated, so there is no estimate
+            pf = nan
 
         return Solution(
             final_sample[None, ...],

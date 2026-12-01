@@ -150,6 +150,21 @@ class NormalProblem(Problem):
         )
 
 
+def values_per_point(values, n: int) -> ndarray:
+    """Return the values of a limit state function for `n` points with shape `(n,)`.
+
+    Shapes like `(n,)`, `(n, 1)` or `(1,)` for a single point are fine.
+    Raise a ValueError if there are not exactly `n` values.
+    """
+    values = asarray(values)
+    if values.size != n:
+        raise ValueError(
+            f"The limit state function returned {values.size} values "
+            f"for {n} points."
+        )
+    return values.reshape(n)
+
+
 class Vectorizer:
     """
     A wrapper class for the limit state function.
@@ -204,14 +219,7 @@ class Vectorizer:
 
     def _evaluate_rows(self, xx):
         """Evaluate the rows of `xx` and return one value per row, shape `(n,)`."""
-        n = xx.shape[0]
-        values = asarray(self.lsf_2d(xx))
-        if values.size != n:
-            raise ValueError(
-                f"The limit state function returned {values.size} values "
-                f"for {n} points."
-            )
-        return values.reshape(n)
+        return values_per_point(self.lsf_2d(xx), xx.shape[0])
 
     def __call__(self, *args):
         """Dispatch to different versions of the limit state function.

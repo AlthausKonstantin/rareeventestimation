@@ -7,6 +7,7 @@
 - SIS and EnKF work with a limit state function that returns shape `(1,)` for a point or `(n, 1)` for `n` points.
 - SIS and EnKF with `mixture_model="vMFNM"` are reproducible with a seed. Their estimates for a given seed differ from v0.4.0, which ignored the seed in the vMFNM sampler.
 - the EnKF tests run both mixture models.
+- CMC checks that the limit state function returns one value per point. It accepts shape `(n, 1)`, and it returns `nan` with the error message instead of an estimate if no batch could be evaluated.
 
 ## v0.4.0
 - works with numpy 1.26 and numpy 2, tested with python 3.11 and 3.14. Python 3.8 and 3.9 are dropped.
