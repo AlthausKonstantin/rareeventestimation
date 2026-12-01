@@ -1,6 +1,5 @@
 import numpy as np
 import scipy as sp
-from numpy.random import default_rng
 
 """
 ---------------------------------------------------------------------------
@@ -294,7 +293,11 @@ def dummyvar(idx):
 # --------------------------------------------------------------------------
 # Returns samples from the von Mises-Fisher-Nakagami mixture
 # --------------------------------------------------------------------------
-def vMFNM_sample(mu, kappa, omega, m, alpha, N, rng=default_rng()):
+def vMFNM_sample(mu, kappa, omega, m, alpha, N, rng=None):
+    # without an explicit generator, draw from numpy's global random state,
+    # which the solvers seed
+    if rng is None:
+        rng = np.random
     [k, dim] = np.shape(mu)
     if k == 1:
         # sampling the radius
@@ -343,7 +346,11 @@ def vMFNM_sample(mu, kappa, omega, m, alpha, N, rng=default_rng()):
 # --------------------------------------------------------------------------
 # Returns samples from the von Mises-Fisher distribution
 # --------------------------------------------------------------------------
-def vsamp(center, kappa, n, rng=default_rng()):
+def vsamp(center, kappa, n, rng=None):
+    # without an explicit generator, draw from numpy's global random state,
+    # which the solvers seed
+    if rng is None:
+        rng = np.random
     d = np.size(center, axis=0)  # Dimensionality
     t1 = np.sqrt(4 * kappa * kappa + (d - 1) * (d - 1))
     b = (-2 * kappa + t1) / (d - 1)
@@ -387,7 +394,11 @@ def vsamp(center, kappa, n, rng=default_rng()):
 # n: # dimensions
 # R: radius of hypersphere
 # --------------------------------------------------------------------------
-def hs_sample(N, n, R, rng=default_rng()):
+def hs_sample(N, n, R, rng=None):
+    # without an explicit generator, draw from numpy's global random state,
+    # which the solvers seed
+    if rng is None:
+        rng = np.random
     Y = rng.normal(
         size=(N, n)
     )  # sp.stats.norm.rvs(size=(n, N), random_state=seed)  # randn(n,N)
