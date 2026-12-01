@@ -28,3 +28,17 @@ def test_cmc_accepts_a_column():
         sols.append(ree.CMC(3000, seed=1, verbose=False).solve(prob))
     assert sols[1].msg == "Success"
     assert sols[0].prob_fail_hist[-1] == sols[1].prob_fail_hist[-1]
+
+
+def test_cmc_stops_at_the_first_failing_batch():
+    calls = []
+
+    def broken_lsf(x):
+        calls.append(x.shape)
+        raise RuntimeError("lsf is broken")
+
+    prob = ree.NormalProblem(broken_lsf, 2, 10)
+    sol = ree.CMC(5 * 2**10, seed=1, verbose=False).solve(prob)
+    assert len(calls) == 1
+    assert "lsf is broken" in sol.msg
+    assert np.isnan(sol.prob_fail_hist).all()

@@ -1259,6 +1259,8 @@ class CMC(Solver):
                 warning(str(e))
                 print(traceback.format_exc())
                 msg = str(e)
+                # a broken lsf fails on every batch, no need to try them all
+                break
         prob.sample = final_sample
         if cost == 0:
             # no batch was evaluated, so there is no estimate
