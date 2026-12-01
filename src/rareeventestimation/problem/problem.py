@@ -1,7 +1,17 @@
 """Class for problem formulation."""
 from typing import Callable
 
-from numpy import apply_along_axis, array, ndarray, ndenumerate, zeros, nan, prod, eye
+from numpy import (
+    apply_along_axis,
+    array,
+    asarray,
+    ndarray,
+    ndenumerate,
+    zeros,
+    nan,
+    prod,
+    eye,
+)
 
 from rareeventestimation.era.ERANataf import ERANataf
 from rareeventestimation.era.ERADist import ERADist
@@ -192,6 +202,17 @@ class Vectorizer:
             self.lsf_msh = lsf_msh
             self.vectorized = vectorized
 
+    def _evaluate_rows(self, xx):
+        """Evaluate the rows of `xx` and return one value per row, shape `(n,)`."""
+        n = xx.shape[0]
+        values = asarray(self.lsf_2d(xx))
+        if values.size != n:
+            raise ValueError(
+                f"The limit state function returned {values.size} values "
+                f"for {n} points."
+            )
+        return values.reshape(n)
+
     def __call__(self, *args):
         """Dispatch to different versions of the limit state function.
 
@@ -204,12 +225,12 @@ class Vectorizer:
             self.num_evals = self.num_evals + 1
             if self.vectorized:
                 # a vectorized lsf only gets 2-d arrays, here with one row
-                return self.lsf_2d(args[0][None, :])[0]
+                return self._evaluate_rows(args[0][None, :])[0]
             return self.lsf_1d(args[0])
         if len(args) == 1 and args[0].ndim == 2 and args[0].shape[1] == self.d:
             # Evaluation of rows
             self.num_evals = self.num_evals + args[0].shape[0]
-            return self.lsf_2d(args[0])
+            return self._evaluate_rows(args[0])
         if len(args) == self.d and all(
             [x.ndim == self.d and x.shape == args[0].shape for x in args]
         ):

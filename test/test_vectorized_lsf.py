@@ -61,3 +61,49 @@ def test_a_vectorized_lsf_only_gets_2d_arrays():
         prob.set_sample(300, seed=3)
         sol = ree.SIS(seed=1, mixture_model=m).solve(prob)
         assert sol.msg == "Success", f"{m}: {sol.msg}"
+
+
+def lsf_point_returns_array(x):
+    """Not vectorized, and returns shape (1,) instead of a float."""
+    return np.array([-np.sum(x) / np.sqrt(len(x)) + 3.0])
+
+
+def lsf_rows_returns_column(x):
+    """Vectorized, but returns shape (n, 1) instead of (n,)."""
+    return (-np.sum(x, axis=-1) / np.sqrt(x.shape[-1]) + 3.0)[:, None]
+
+
+def test_vectorizer_returns_one_value_per_row():
+    x = np.random.default_rng(2).standard_normal((20, 2))
+    expected = -np.sum(x, axis=-1) / np.sqrt(2) + 3.0
+    for vec in [
+        Vectorizer(lsf_point_returns_array, 2),
+        Vectorizer(lsf_rows_returns_column, 2, vectorized=True),
+    ]:
+        values = vec(x)
+        assert values.shape == (20,)
+        np.testing.assert_allclose(values, expected)
+
+
+def test_vectorizer_complains_about_the_wrong_number_of_values():
+    vec = Vectorizer(lambda x: np.zeros(3), 2, vectorized=True)
+    try:
+        vec(np.zeros((5, 2)))
+    except ValueError as e:
+        assert "3 values for 5 points" in str(e)
+    else:
+        raise AssertionError("no ValueError")
+
+
+def test_sis_works_with_an_lsf_that_returns_arrays():
+    # on master all three samplers returned nan with "'p' must be 1-dimensional"
+    for lsf, vectorized in [
+        (lsf_point_returns_array, False),
+        (lsf_rows_returns_column, True),
+    ]:
+        for m in ["GM", "aCS", "vMFNM"]:
+            prob = ree.NormalProblem(lsf, 2, 300, vectorized=vectorized)
+            prob.set_sample(300, seed=3)
+            sol = ree.SIS(seed=1, mixture_model=m).solve(prob)
+            assert sol.msg == "Success", f"{m}: {sol.msg}"
+            assert 0 < sol.prob_fail_hist[-1] < 1
