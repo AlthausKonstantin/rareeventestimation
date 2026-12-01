@@ -60,7 +60,6 @@ class EnKF_rare_events:
         self.gk = np.zeros((self.ensemble_size, self.data_dim))
 
         self.posterior_mean = np.zeros((self.niter_enKF, parameter_dim))
-        self.posterior_lsf_mean = np.zeros((self.niter_enKF, self.data_dim))
         self.sigmak_list = np.zeros(self.niter_enKF)
 
         """parameters for specific EnkF method"""
@@ -321,7 +320,6 @@ class EnKF_rare_events:
 
     def update_posterior_and_error(self):
         self.posterior_mean = np.mean(self.uk, 0)
-        self.posterior_lsf_mean = self.lsf(self.posterior_mean)
 
         self.rel_error.append(
             np.linalg.norm(self.y_data - self.gk) / self.ensemble_size
@@ -344,7 +342,8 @@ class EnKF_rare_events:
 
     def evaluate_lsf(self):
         """Calculate the limit state function values with respect to the current particles"""
-        self.gk = self.lsf(self.uk)[..., None]
+        # one value per particle, as a column
+        self.gk = np.reshape(self.lsf(self.uk), (self.ensemble_size, 1))
 
         "Update the computational costs and number of function evaluations"
         self.computational_cost = self.computational_cost + self.ensemble_size
@@ -370,8 +369,8 @@ class EnKF_rare_events:
 
         self.uk_fitted = GM_sample(mu.T, si, pi, self.ensemble_size)
 
-        for j in range(self.ensemble_size):
-            self.gk_fitted[j] = self.g_original(self.uk_fitted[j])
+        # evaluate all samples in one call, like evaluate_lsf does
+        self.gk_fitted = np.reshape(self.g_original(self.uk_fitted), self.ensemble_size)
 
         "Update the computational costs and number of function evaluations"
         self.computational_cost = self.computational_cost + self.ensemble_size
@@ -401,8 +400,8 @@ class EnKF_rare_events:
         [mu, kappa, m, omega, alpha] = EMvMFNM(self.uk.T, W, self.k_init)
         self.uk_fitted = vMFNM_sample(mu.T, kappa, omega, m, alpha, self.ensemble_size)
 
-        for j in range(self.ensemble_size):
-            self.gk_fitted[j] = self.g_original(self.uk_fitted[j])
+        # evaluate all samples in one call, like evaluate_lsf does
+        self.gk_fitted = np.reshape(self.g_original(self.uk_fitted), self.ensemble_size)
 
         "Update the computational costs and number of function evaluations"
         self.computational_cost = self.computational_cost + self.ensemble_size

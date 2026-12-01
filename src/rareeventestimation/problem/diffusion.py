@@ -246,4 +246,5 @@ diffusion_problem = NormalProblem(
     1,
     name=f"Diffusion Problem (d={parameter_dim})",
     prob_fail_true=1.682 * 1e-4,
+    vectorized=True,
 )

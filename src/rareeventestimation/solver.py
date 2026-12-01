@@ -53,7 +53,7 @@ from rareeventestimation.utilities import (
 
 from rareeventestimation.enkf.EnKF_rare_events import EnKF_rare_events
 from rareeventestimation.era.ERANataf import ERANataf
-from rareeventestimation.problem.problem import Vectorizer
+from rareeventestimation.problem.problem import Vectorizer, values_per_point
 from rareeventestimation.sis.SIS_aCS import SIS_aCS
 from rareeventestimation.sis.SIS_GM import SIS_GM
 from rareeventestimation.mls2mc.SIS_VMFNM import sis
@@ -976,9 +976,18 @@ class ENKF(Solver):
     Please consult the credits section of the package's readme file.
     """
 
-    def __init__(self, **kwargs) -> None:
+    def __init__(
+        self,
+        *,
+        cvar_tgt=1.0,
+        mixture_model="GM",
+        num_steps=100,
+        num_comps=1,
+        localize=False,
+        seed=None,
+    ) -> None:
         """
-        The constructor can handle the following keyword arguments.
+        The constructor takes the following keyword arguments, and no others.
 
         Args:
             cvar_tgt:  Stop if coefficient of variation is smaller than this, Defaults to 1.
@@ -992,16 +1001,16 @@ class ENKF(Solver):
             seed: Seed for the random number generator. Defaults to None.
         """
         super().__init__()
-        self.cvar_tgt = kwargs.get("cvar_tgt", 1.0)
-        self.mixture_model = kwargs.get("mixture_model", "GM")
+        self.cvar_tgt = cvar_tgt
+        self.mixture_model = mixture_model
         assert self.mixture_model in [
             "GM",
             "vMFNM",
         ], "Importance sampling distribution must be 'GM' or 'vMFNM'."
-        self.num_steps = kwargs.get("num_steps", 100)
-        self.num_comps = kwargs.get("num_comps", 1)
-        self.localize = kwargs.get("localize", False)
-        self.seed = kwargs.get("seed", None)
+        self.num_steps = num_steps
+        self.num_comps = num_comps
+        self.localize = localize
+        self.seed = seed
 
     def __str__(self) -> str:
         """Return abbreviated name of method."""
@@ -1066,9 +1075,21 @@ class SIS(Solver):
     Please consult the credits section of the package's readme file.
     """
 
-    def __init__(self, **kwargs) -> None:
+    def __init__(
+        self,
+        *,
+        num_chains_wrt_sample=0.1,
+        burn_in=0,
+        cvar_tgt=1.0,
+        mixture_model="GM",
+        num_comps=1,
+        seed=None,
+        fixed_initial_sample=True,
+        verbose=False,
+        return_other=False,
+    ) -> None:
         """
-        The constructor can handle the following keyword arguments.
+        The constructor takes the following keyword arguments, and no others.
 
         Args:
             num_chains_wrt_sample: Use `num_chains_wrt_sample`*sample-size number of chains for the MCMC routine.
@@ -1088,20 +1109,20 @@ class SIS(Solver):
                 and coefficient of variation of the weights.
         """
         super().__init__()
-        self.num_chains_wrt_sample = kwargs.get("num_chains_wrt_sample", 0.1)
-        self.burn_in = kwargs.get("burn_in", 0)
-        self.cvar_tgt = kwargs.get("cvar_tgt", 1.0)
-        self.mixture_model = kwargs.get("mixture_model", "GM")
+        self.num_chains_wrt_sample = num_chains_wrt_sample
+        self.burn_in = burn_in
+        self.cvar_tgt = cvar_tgt
+        self.mixture_model = mixture_model
         assert self.mixture_model in [
             "GM",
             "aCS",
             "vMFNM",
         ], "mixture_model must be either 'GM' or 'aCS'"
-        self.num_comps = kwargs.get("num_comps", 1)
-        self.seed = kwargs.get("seed", None)
-        self.fixed_initial_sample = kwargs.get("fixed_initial_sample", True)
-        self.verbose = kwargs.get("verbose", False)
-        self.return_other = kwargs.get("return_other", False)
+        self.num_comps = num_comps
+        self.seed = seed
+        self.fixed_initial_sample = fixed_initial_sample
+        self.verbose = verbose
+        self.return_other = return_other
 
     def __str__(self) -> str:
         """Return abbreviated name of method."""
@@ -1123,7 +1144,7 @@ class SIS(Solver):
         N = prob.sample.shape[0]
         d = prob.sample.shape[1]
         p = self.num_chains_wrt_sample
-        my_lsf = Vectorizer(prob.lsf, d)
+        my_lsf = Vectorizer(prob.lsf, d, vectorized=getattr(prob, "vectorized", False))
         if self.fixed_initial_sample:
             initial_sample = deepcopy(prob.sample)
         else:
@@ -1246,7 +1267,9 @@ class CMC(Solver):
                 # evaluate this batch
                 prob.set_sample(current_batch_size, seed=batch_seed)
                 final_sample[cost : cost + current_batch_size, ...] = prob.sample
-                lsf_evals[cost : cost + current_batch_size] = prob.lsf(prob.sample)
+                lsf_evals[cost : cost + current_batch_size] = values_per_point(
+                    prob.lsf(prob.sample), current_batch_size
+                )
                 cost += current_batch_size
                 pf = sum(lsf_evals[0:cost] <= 0) / cost
                 cvar = variation(lsf_evals[0:cost] <= 0, nan_policy="omit")
@@ -1257,7 +1280,12 @@ class CMC(Solver):
                 warning(str(e))
                 print(traceback.format_exc())
                 msg = str(e)
+                # a broken lsf fails on every batch, no need to try them all
+                break
         prob.sample = final_sample
+        if cost == 0:
+            # no batch was evaluated, so there is no estimate
+            pf = nan
 
         return Solution(
             final_sample[None, ...],

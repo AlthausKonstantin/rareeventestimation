@@ -169,8 +169,6 @@ class MCMC:
     def mcmc_procedure_tempering_vmfnm(self):
         [gk0, gk0_next, uk0] = MCMC.generate_seeds(self)
 
-        count = 0
-
         [mu_vMFNM, kappa, m, omega, alpha_em] = EMvMFNM(
             self.uk.T, self.wnork, self.k_init
         )
@@ -183,70 +181,64 @@ class MCMC:
             [self.nsamlev + self.burn, self.dim]
         )  # delete previous samples
 
+        nstep = self.lenchain + self.burn
         ucandidates = vMFNM_sample(
             mu_vMFNM,
             kappa,
             omega,
             m,
             alpha_em,
-            self.nchain * (self.lenchain + self.burn),
+            self.nchain * nstep,
         )
-        z = 0
-
+        # candidate of chain k in step i, in the order of the sample above
+        ucands = ucandidates.reshape((self.nchain, nstep, self.dim))
+        # the uniform numbers for the acceptance, in the order in which
+        # running one chain after the other draws them
+        uhelps = np.zeros([self.nchain, nstep])
         for k in range(self.nchain):
-            # set seed for chain
-            u0 = uk0[k, :]
-            g0 = gk0[k]
+            for i in range(nstep):
+                uhelps[k, i] = sp.stats.uniform.rvs()
 
-            for i in range(self.lenchain + self.burn):
-                if i == self.burn:
-                    count = count - self.burn
+        def log_ratio(u):
+            return likelihood_ratio_log(
+                u.reshape((1, self.dim)),
+                mu_vMFNM,
+                kappa,
+                omega,
+                m,
+                alpha_em,
+            )[:]
 
-                # get candidate sample from conditional normal distribution
-                ucand = ucandidates[z, :]
+        # all chains take each step together: one call of the lsf per step
+        u0 = uk0.copy()  # current state of every chain
+        g0 = np.reshape(gk0, self.nchain)
+        for i in range(nstep):
+            ucand = ucands[:, i, :]
 
-                # Evaluate limit-state function
-                gcand = np.squeeze(self.limit_state_fun_current(ucand))
+            # Evaluate limit-state function
+            gcand = np.reshape(self.limit_state_fun_current(ucand), self.nchain)
 
+            for k in range(self.nchain):
                 acceptance_rate = (
-                    sp.stats.norm.cdf(-gcand / self.sigma)
-                    / sp.stats.norm.cdf(-g0 / self.sigma)
-                    * np.exp(
-                        -likelihood_ratio_log(
-                            u0.reshape((1, self.dim)),
-                            mu_vMFNM,
-                            kappa,
-                            omega,
-                            m,
-                            alpha_em,
-                        )[:]
-                        + likelihood_ratio_log(
-                            ucand.reshape((1, self.dim)),
-                            mu_vMFNM,
-                            kappa,
-                            omega,
-                            m,
-                            alpha_em,
-                        )[:]
-                    )
+                    sp.stats.norm.cdf(-gcand[k] / self.sigma)
+                    / sp.stats.norm.cdf(-g0[k] / self.sigma)
+                    * np.exp(-log_ratio(u0[k]) + log_ratio(ucand[k]))
                 )
 
                 alpha = min(1, np.squeeze(acceptance_rate))
-                self.alphak[k] = self.alphak[k] + alpha / (self.lenchain + self.burn)
+                self.alphak[k] = self.alphak[k] + alpha / nstep
 
                 # check if sample is accepted
-                uhelp = sp.stats.uniform.rvs()
-                if uhelp <= alpha:
-                    self.uk[count, :] = ucand
-                    self.gk_current[count] = gcand
-                    u0 = ucand
-                    g0 = gcand
-                else:
-                    self.uk[count, :] = u0
-                    self.gk_current[count] = g0
+                if uhelps[k, i] <= alpha:
+                    u0[k] = ucand[k]
+                    g0[k] = gcand[k]
 
-                count = count + 1
-                z = z + 1
+            # chain k keeps its samples after the burn-in in rows
+            # k*lenchain to (k+1)*lenchain - 1
+            if i >= self.burn:
+                rows = np.arange(self.nchain) * self.lenchain + (i - self.burn)
+                self.uk[rows, :] = u0
+                self.gk_current[rows] = g0
         self.k_final = len(alpha_em)
         self.uk = self.uk[: self.nsamlev, :]
         self.gk_current = self.gk_current[: self.nsamlev]
