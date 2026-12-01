@@ -61,6 +61,7 @@ Then SIS passes whole batches to the function: the initial sample in one call, a
 With `mixture_model="aCS"` the chains are adapted in groups, so there is one call per step for each group.
 This matters for an expensive function that is much cheaper per point in a batch, for example a simulation of many trajectories at once.
 The estimates do not change.
+The built-in problems, such as `ree.prob_convex` or `ree.make_linear_problem(d)`, are vectorized already.
 
 ## Features
 -  Implementation of the Consensus-Based Rare Event Estimation

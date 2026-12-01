@@ -21,6 +21,7 @@ prob_convex = NormalProblem(
     prob_fail_true=prob_fail_convex,
     name="Convex Problem",
     mpp=5 / (2 * sqrt(2)) * ones(2),
+    vectorized=True,
 )
 prob_convex.matlab_str = "@(x) 0.1*(x(:,1)-x(:,2)).^2 - 1/sqrt(2)*(x(:,1)+x(:,2))+2.5"
 
@@ -43,6 +44,7 @@ def make_linear_problem(d, beta=3.5):
         prob_fail_true=norm.cdf(-beta),
         name=f"Linear Problem (d={d})",
         mpp=beta / sqrt(d) * ones(d),
+        vectorized=True,
     )
     p.matlab_str = f"@(x) -sum(x)/sqrt(length(x)) + {beta}"
     return p
@@ -60,7 +62,13 @@ def make_fujita_rackwitz(d, pf=1e-04):
     pf = gamma.cdf(c, d)
     mpp = -norm.ppf(exp(-c / d)) * ones(d)
     prob = NormalProblem(
-        lsf, d, 1, pf, name=f"Fujita Rackwitz Problem (d={d})", mpp=mpp
+        lsf,
+        d,
+        1,
+        pf,
+        name=f"Fujita Rackwitz Problem (d={d})",
+        mpp=mpp,
+        vectorized=True,
     )
     prob.matlab_str = f"@(x) -sum(log(normcdf(-x))) - {c}"
     return prob
@@ -86,6 +94,7 @@ prob_nonlin_osc = NormalProblem(
     1,
     prob_fail_true=6.43 * 1e-6,
     name="Nonlinear Oscillator Problem",
+    vectorized=True,
 )
 
 # problem lists

@@ -42,6 +42,7 @@ def make_flowrate_problem(
         1,
         prob_fail_true=3.026 * 1e-4,
         name=f"Flow-rate Problem (d={d})",
+        vectorized=True,
     )
 
 
