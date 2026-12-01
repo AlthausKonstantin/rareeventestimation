@@ -195,62 +195,66 @@ def SIS_GM(
         uk0 = uk[ind, :]
 
         # Step 6: perform MH
-        count = 0
+        # Draw the random numbers of all chains first, in the order in which
+        # running one chain after the other draws them. The candidates do not
+        # depend on the state of the chain (independence sampler).
+        nstep = lenchain + burn
+        ucands = np.zeros([nchain, nstep, dim])
+        uhelps = np.zeros([nchain, nstep])
+        for k in range(nchain):
+            for i in range(nstep):
+                # get candidate sample from conditional normal distribution
+                indw = np.random.choice(np.arange(len(ww)), 1, True, ww)[0]
+                ucands[k, i, :] = sp.stats.multivariate_normal.rvs(
+                    mean=mu[:, indw], cov=si[:, :, indw]
+                )
+                uhelps[k, i] = sp.stats.uniform.rvs()
+
+        # Advance all chains together: one call of g per step for all chains.
         alphak = np.zeros([nchain])  # initialize chain acceptance rate
         gk = np.zeros([nsamlev])  # delete previous samples
         uk = np.zeros([nsamlev, dim])  # delete previous samples
-        for k in range(nchain):
-            # set seed for chain
-            u0 = uk0[k, :]
-            g0 = gk0[k]
+        u0 = uk0.copy()  # current state of every chain
+        g0 = np.reshape(gk0, nchain)
+        for i in range(nstep):
+            ucand = ucands[:, i, :]
 
-            for i in range(lenchain + burn):
-                if i == burn:
-                    count = count - burn
+            # Evaluate limit-state function
+            gcand = np.reshape(g(ucand), nchain)
 
-                # get candidate sample from conditional normal distribution
-                indw = np.random.choice(np.arange(len(ww)), 1, True, ww)[0]
-                ucand = sp.stats.multivariate_normal.rvs(
-                    mean=mu[:, indw], cov=si[:, :, indw]
+            # compute acceptance probability
+            pdfn = 0
+            pdfd = 0
+            for ii in range(len(ww)):
+                pdfn = pdfn + ww[ii] * sp.stats.multivariate_normal.pdf(
+                    u0, mu[:, ii], si[:, :, ii]
+                )
+                pdfd = pdfd + ww[ii] * sp.stats.multivariate_normal.pdf(
+                    ucand, mu[:, ii], si[:, :, ii]
                 )
 
-                # Evaluate limit-state function
-                gcand = np.squeeze(g(ucand))
+            alpha = np.minimum(
+                1,
+                sp.stats.norm.cdf(-gcand / sigmak[m + 1])
+                * np.prod(sp.stats.norm.pdf(ucand), axis=1)
+                * pdfn
+                / sp.stats.norm.cdf(-g0 / sigmak[m + 1])
+                / np.prod(sp.stats.norm.pdf(u0), axis=1)
+                / pdfd,
+            )
+            alphak = alphak + alpha / nstep
 
-                # compute acceptance probability
-                pdfn = 0
-                pdfd = 0
-                for ii in range(len(ww)):
-                    pdfn = pdfn + ww[ii] * sp.stats.multivariate_normal.pdf(
-                        u0.T, mu[:, ii], si[:, :, ii]
-                    )
-                    pdfd = pdfd + ww[ii] * sp.stats.multivariate_normal.pdf(
-                        ucand.T, mu[:, ii], si[:, :, ii]
-                    )
+            # check if sample is accepted
+            accept = uhelps[:, i] <= alpha
+            u0 = np.where(accept[:, None], ucand, u0)
+            g0 = np.where(accept, gcand, g0)
 
-                alpha = min(
-                    1,
-                    sp.stats.norm.cdf(-gcand / sigmak[m + 1])
-                    * np.prod(sp.stats.norm.pdf(ucand))
-                    * pdfn
-                    / sp.stats.norm.cdf(-g0 / sigmak[m + 1])
-                    / np.prod(sp.stats.norm.pdf(u0))
-                    / pdfd,
-                )
-                alphak[k] = alphak[k] + alpha / (lenchain + burn)
-
-                # check if sample is accepted
-                uhelp = sp.stats.uniform.rvs()
-                if uhelp <= alpha:
-                    uk[count, :] = ucand
-                    gk[count] = gcand
-                    u0 = ucand
-                    g0 = gcand
-                else:
-                    uk[count, :] = u0
-                    gk[count] = g0
-
-                count = count + 1
+            # chain k keeps its samples after the burn-in in rows
+            # k*lenchain to (k+1)*lenchain - 1
+            if i >= burn:
+                rows = np.arange(nchain) * lenchain + (i - burn)
+                uk[rows, :] = u0
+                gk[rows] = g0
 
         uk = uk[:nsamlev, :]
         gk = gk[:nsamlev]
