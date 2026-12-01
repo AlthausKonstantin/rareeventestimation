@@ -57,7 +57,8 @@ jobs:
       - name: Build PDFs
         run: |
           source .venv/bin/activate
-          pip install jupyter-book pyppeteer kaleido
+          pip install 'jupyter-book<2' playwright kaleido
+          playwright install --with-deps chromium
       - name: Make PDF of notebooks in figures_thesis
         run: |
           source .venv/bin/activate
