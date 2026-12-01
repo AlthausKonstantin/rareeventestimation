@@ -3,6 +3,8 @@ author: Konstantin Althaus
 
 sphinx:
   config:
+    # parse markdown outputs (the figure captions) with myst, so $...$ becomes math
+    nb_render_markdown_format: myst
     html_js_files:
     - https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.4/require.min.js
 
