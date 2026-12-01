@@ -369,7 +369,7 @@ def vsamp(center, kappa, n, rng=default_rng()):
         X[i, : d - 1] = (
             np.sqrt(1 - w * w) * v
         )  # X[i,:d-1] = np.matmul(np.sqrt(1-w*w),v.T)
-        X[i, d - 1] = w
+        X[i, d - 1] = np.squeeze(w)
 
     [v, b] = house(center)
     Q = np.eye(d) - b * np.matmul(v, v.T)

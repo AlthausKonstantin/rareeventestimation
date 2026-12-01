@@ -2,8 +2,7 @@
 import traceback
 from copy import deepcopy
 from dataclasses import dataclass
-from distutils.log import warn
-from logging import info
+from logging import info, warning
 from numbers import Real
 from sys import float_info
 from typing import Optional
@@ -427,7 +426,7 @@ class CBREE(Solver):
             except Exception as e:
                 msg = str(e)
                 if not self.verbose:
-                    warn(str(e))
+                    warning(str(e))
                 break
             # maybe prune list
             if not self.save_history and len(cache_list) > self.observation_window:
@@ -442,7 +441,7 @@ class CBREE(Solver):
                 except Exception as e:
                     msg = str(e)
                     if not self.verbose:
-                        warn(str(e))
+                        warning(str(e))
                     break
             # maybe print info about this iteration
             if self.verbose:
@@ -906,7 +905,7 @@ class CBREE(Solver):
                 except Exception as e:
                     msg = str(e)
                     if not self.verbose:
-                        warn(str(e))
+                        warning(str(e))
                     break
 
             # maybe print info about this iteration
@@ -1050,9 +1049,9 @@ class ENKF(Solver):
                 other={"Final Iteration": array([enkf.uk])},
             )
         except Exception as e:
-            warn(str(e))
-            Solution(
-                zeros(0),
+            warning(str(e))
+            return Solution(
+                zeros((1, 0, 0)),
                 array([nan]),
                 zeros((1, 0)) * nan,
                 array([nan]),
@@ -1173,9 +1172,9 @@ class SIS(Solver):
                     verbose=self.verbose,
                 )
         except Exception as e:
-            warn(str(e))
-            Solution(
-                zeros(0, 0),
+            warning(str(e))
+            return Solution(
+                zeros((1, N, 0)),
                 array([nan]),
                 zeros((1, N)) * nan,
                 array([nan]),
@@ -1255,7 +1254,7 @@ class CMC(Solver):
                     print(f" Current estimate: {pf}, cvar: {cvar}")
 
             except Exception as e:
-                warn(str(e))
+                warning(str(e))
                 print(traceback.format_exc())
                 msg = str(e)
         prob.sample = final_sample

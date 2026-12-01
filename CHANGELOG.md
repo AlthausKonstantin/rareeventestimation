@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.4.0
+- works with numpy 1.26 and numpy 2, tested with python 3.11 and 3.14. Python 3.8 and 3.9 are dropped.
+- replaced everything that was removed or deprecated: `distutils`, `np.infty`, `np.int`, `np.fix`, `numpy.matlib`.
+- SIS and EnKF solver return a solution with the error message if the limit state function fails.
+- high dimensional CBREE test uses the median over several seeds.
+- update packages and github actions.
+
 ## v0.3.0
 - new interface of CBREE solver for constant stepsize
 - update packages

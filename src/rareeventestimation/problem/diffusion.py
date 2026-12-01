@@ -1,7 +1,6 @@
 import numpy as np
 from scipy import sparse
 from scipy.sparse.linalg import spsolve
-import numpy.matlib
 from rareeventestimation.problem.problem import NormalProblem, Vectorizer
 
 # utilities
@@ -55,9 +54,9 @@ def newtonmethod(f, df, x0, tol, nmax):
 
 def eval_quad(nele, L, xGL):
     ind = np.linspace(1, nele, nele)
-    XQ = L / nele / 2 * np.matlib.repmat(
-        xGL.T, 1, len(ind)
-    ) + L / nele / 2 * np.matlib.repmat((2 * ind - 1), len(xGL), 1)
+    XQ = L / nele / 2 * np.tile(xGL.T, (1, len(ind))) + L / nele / 2 * np.tile(
+        (2 * ind - 1), (len(xGL), 1)
+    )
     XQ = XQ.T
     xq = XQ.reshape(len(ind) * np.size(xGL), 1)
 
@@ -130,7 +129,7 @@ def EigFcnKL(correlationlength, numberroots):
 
 def diffusion_equation_solve(h, theta, mu, sigma, function_values):
     # mesh width and number dof( = number of edges resp.of faces)
-    n_vertices = np.int(h**-1 + 1)
+    n_vertices = int(h**-1 + 1)
     n_ele = n_vertices - 1
 
     # Quadrature weights
@@ -146,9 +145,7 @@ def diffusion_equation_solve(h, theta, mu, sigma, function_values):
     #  Assembling of mass matrix A
     A = sparse.lil_matrix((n_vertices, n_vertices))
     Kei = 1 / h / 2 * a_grid
-    Ke = np.sum(
-        np.reshape((Kei * np.matlib.repmat(wGL.T, 1, n_ele)).T, (n_ele, 3)).T, 0
-    )
+    Ke = np.sum(np.reshape((Kei * np.tile(wGL.T, (1, n_ele))).T, (n_ele, 3)).T, 0)
     Ke0 = np.hstack((Ke, [0]))
     Ke00 = np.hstack(([0], Ke))
     diagonals = (Ke0, -Ke, -Ke)

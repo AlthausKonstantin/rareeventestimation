@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "rareeventestimation"
-version = "0.3.0"
+version = "0.4.0"
 description = "Estimate rare events with consensus based sampling and other methods."
 authors = ["Konstantin Althaus <althaus.konstantin.95@gmail.com>"]
 license = "MIT"
@@ -10,8 +10,8 @@ homepage = "https://pypi.org/project/rareeventestimation/"
 documentation = "https://althauskonstantin.github.io/rareeventestimation/"
 
 [tool.poetry.dependencies]
-python = ">=3.8"
-numpy = ">=1.22.3"
+python = ">=3.10"
+numpy = ">=1.26"
 scipy = ">=1.8.1"
 pandas = ">=1.4.2"
 plotly = ">=5.8.0"

@@ -16,7 +16,7 @@ def test_LogNormalField():
     for i in range(num_samples):
         samples[..., i] = field(x)
     # then
-    cross_cov = np.exp(-np.abs(np.diff(x)) / corr_len)
+    cross_cov = np.exp(-np.abs(np.diff(x)) / corr_len).item()
     true_cov = np.ones((2, 2))
     true_cov[0, 1] = cross_cov
     true_cov[1, 0] = cross_cov

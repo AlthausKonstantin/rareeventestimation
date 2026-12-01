@@ -1,22 +1,38 @@
 # example from https://github.com/marketplace/actions/install-poetry-action#testing
 name: build pdfs
 
-on: pull_request
+on:
+  pull_request:
+    paths:
+      - "docs/figures_paper/**"
+      - "docs/figures_thesis/**"
+      - "src/**"
+      - "pyproject.toml"
+      - "poetry.lock"
+      - ".github/workflows/build_pdfs.yaml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   build_pdf:
     runs-on: ubuntu-latest
+    env:
+      # in a kernel plotly only emits its json mime type, which
+      # jupyter-book drops. render static svgs instead.
+      PLOTLY_RENDERER: svg
     steps:
       #----------------------------------------------
       #       check-out repo and set-up python
       #----------------------------------------------
       - name: Check out repository
-        uses: actions/checkout@v3
+        uses: actions/checkout@v7
       - name: Set up python
         id: setup-python
-        uses: actions/setup-python@v4
+        uses: actions/setup-python@v7
         with:
-          python-version: '3.11'
+          python-version: '3.14'
       #----------------------------------------------
       #  -----  install & configure poetry  -----
       #----------------------------------------------
@@ -32,7 +48,7 @@ jobs:
       #----------------------------------------------
       - name: Load cached venv
         id: cached-poetry-dependencies
-        uses: actions/cache@v3
+        uses: actions/cache@v6
         with:
           path: .venv
           key: venv-${{ runner.os }}-${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('**/poetry.lock') }}
@@ -57,7 +73,8 @@ jobs:
       - name: Build PDFs
         run: |
           source .venv/bin/activate
-          pip install jupyter-book pyppeteer kaleido
+          pip install 'jupyter-book<2' playwright kaleido
+          playwright install --with-deps chromium
       - name: Make PDF of notebooks in figures_thesis
         run: |
           source .venv/bin/activate
