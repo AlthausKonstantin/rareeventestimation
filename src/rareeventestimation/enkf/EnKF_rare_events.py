@@ -342,7 +342,8 @@ class EnKF_rare_events:
 
     def evaluate_lsf(self):
         """Calculate the limit state function values with respect to the current particles"""
-        self.gk = self.lsf(self.uk)[..., None]
+        # one value per particle, as a column
+        self.gk = np.reshape(self.lsf(self.uk), (self.ensemble_size, 1))
 
         "Update the computational costs and number of function evaluations"
         self.computational_cost = self.computational_cost + self.ensemble_size

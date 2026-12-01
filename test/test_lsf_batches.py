@@ -79,3 +79,18 @@ def test_enkf_works_with_an_lsf_that_returns_arrays_for_points():
         sol = ree.ENKF(seed=1, mixture_model=m).solve(prob)
         assert sol.msg == "Success", f"{m}: {sol.msg}"
         assert 0 < sol.prob_fail_hist[-1] < 1
+
+
+def lsf_rows_returns_column(x):
+    """Returns shape (n, 1) for n points."""
+    return (-np.sum(x, axis=-1) / np.sqrt(x.shape[-1]) + 3.0)[:, None]
+
+
+def test_enkf_works_with_an_lsf_that_returns_a_column():
+    # on master: "cannot reshape array of size 600 into shape (2,1)"
+    for m in ["GM", "vMFNM"]:
+        prob = ree.NormalProblem(lsf_rows_returns_column, 2, 300)
+        prob.set_sample(300, seed=3)
+        sol = ree.ENKF(seed=1, mixture_model=m).solve(prob)
+        assert sol.msg == "Success", f"{m}: {sol.msg}"
+        assert 0 < sol.prob_fail_hist[-1] < 1
