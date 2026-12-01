@@ -211,49 +211,59 @@ def SIS_aCS(
         sigmafk = min(lam * sigmaf, 1)
         rhok = np.sqrt(1 - sigmafk**2)
         counta = 0
-        count = 0
+
+        # Draw the random numbers of all chains first, in the order in which
+        # running one chain after the other draws them: for every step the
+        # standard normal part of the candidate, then the uniform number.
+        nstep = lenchain + burn
+        zs = np.zeros([nchain, nstep, dim])
+        uhelps = np.zeros([nchain, nstep])
+        for k in range(nchain):
+            for i in range(nstep):
+                zs[k, i, :] = np.random.normal(size=dim)
+                uhelps[k, i] = sp.stats.uniform.rvs()
 
         # initialize chain acceptance rate
         alphak = np.zeros([nchain])  # initialize chain acceptance rate
         gk = np.zeros([nsamlev])  # delete previous samples
         uk = np.zeros([nsamlev, dim])  # delete previous samples
-        for k in range(nchain):
-            # set seed for chain
-            u0 = uk0[k, :]
-            g0 = gk0[k]
-            for i in range(lenchain + burn):
-                if i == burn:
-                    count = count - burn
 
+        # The chains run in groups of adapchains chains. All chains of a group
+        # take each step together, with one call of g. After a full group the
+        # chain correlation is adapted, as before after every adapchains chains.
+        for start in range(0, nchain, adapchains):
+            ks = np.arange(start, min(start + adapchains, nchain))
+            u0 = uk0[ks, :]  # current state of the chains in the group
+            g0 = np.reshape(gk0[ks], len(ks))
+            for i in range(nstep):
                 # get candidate sample from conditional normal distribution
-                ucand = np.random.normal(loc=rhok * u0, scale=sigmafk)
-                # ucand = np.random.multivariate_normal(u0*lam, np.identity(dim) * (1 - lam ** 2))
+                ucand = rhok * u0 + sigmafk * zs[ks, i, :]
 
                 # Evaluate limit-state function
-                gcand = np.squeeze(g(ucand))
+                gcand = np.reshape(g(ucand), len(ks))
 
                 # compute acceptance probability
-                alpha = min(
+                alpha = np.minimum(
                     1,
                     sp.stats.norm.cdf(-gcand / sigmak[m + 1])
                     / sp.stats.norm.cdf(-g0 / sigmak[m + 1]),
                 )
-                alphak[k] = alphak[k] + alpha / (lenchain + burn)
+                alphak[ks] = alphak[ks] + alpha / nstep
 
                 # check if sample is accepted
-                uhelp = sp.stats.uniform.rvs()
-                if uhelp <= alpha:
-                    uk[count, :] = ucand
-                    gk[count] = gcand
-                    u0 = ucand
-                    g0 = gcand
-                else:
-                    uk[count, :] = u0
-                    gk[count] = g0
+                accept = uhelps[ks, i] <= alpha
+                u0 = np.where(accept[:, None], ucand, u0)
+                g0 = np.where(accept, gcand, g0)
 
-                count += 1
+                # chain k keeps its samples after the burn-in in rows
+                # k*lenchain to (k+1)*lenchain - 1
+                if i >= burn:
+                    rows = ks * lenchain + (i - burn)
+                    uk[rows, :] = u0
+                    gk[rows] = g0
 
             # adapt the chain correlation
+            k = ks[-1]
             if adapflag == 1:
                 # check whether to adapt now
                 if (k + 1) % adapchains == 0:
