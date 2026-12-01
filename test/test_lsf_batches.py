@@ -54,13 +54,12 @@ def test_sis_vmfnm_evaluates_one_batch_per_mcmc_step():
     assert sol.costs == sum(s[0] for s in shapes)
 
 
-def test_enkf_evaluates_the_final_sample_in_one_call():
+def test_enkf_only_evaluates_whole_ensembles():
     for m in ["GM", "vMFNM"]:
         sol, shapes = solve_counting(ree.ENKF(seed=1, mixture_model=m))
-        batches = [s for s in shapes if s == (500, 2)]
         # initial ensemble, one per iteration, and the final importance sample
-        assert len(batches) == sol.num_steps + 2
-        assert sol.costs == 500 * len(batches)
+        assert shapes == [(500, 2)] * (sol.num_steps + 2)
+        assert sol.costs == 500 * len(shapes)
 
 
 def lsf_point_returns_array(x):

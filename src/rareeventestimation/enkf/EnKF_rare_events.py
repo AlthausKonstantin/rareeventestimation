@@ -60,7 +60,6 @@ class EnKF_rare_events:
         self.gk = np.zeros((self.ensemble_size, self.data_dim))
 
         self.posterior_mean = np.zeros((self.niter_enKF, parameter_dim))
-        self.posterior_lsf_mean = np.zeros((self.niter_enKF, self.data_dim))
         self.sigmak_list = np.zeros(self.niter_enKF)
 
         """parameters for specific EnkF method"""
@@ -321,7 +320,6 @@ class EnKF_rare_events:
 
     def update_posterior_and_error(self):
         self.posterior_mean = np.mean(self.uk, 0)
-        self.posterior_lsf_mean = self.lsf(self.posterior_mean)
 
         self.rel_error.append(
             np.linalg.norm(self.y_data - self.gk) / self.ensemble_size
