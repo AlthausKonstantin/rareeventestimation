@@ -1,7 +1,19 @@
 # example from https://github.com/marketplace/actions/install-poetry-action#testing
 name: build pdfs
 
-on: pull_request
+on:
+  pull_request:
+    paths:
+      - "docs/figures_paper/**"
+      - "docs/figures_thesis/**"
+      - "src/**"
+      - "pyproject.toml"
+      - "poetry.lock"
+      - ".github/workflows/build_pdfs.yaml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   build_pdf:

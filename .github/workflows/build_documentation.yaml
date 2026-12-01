@@ -1,6 +1,17 @@
 name: build documentation
 
-on: pull_request
+on:
+  pull_request:
+    paths:
+      - "docs/source/**"
+      - "src/**"
+      - "README.md"
+      - "pyproject.toml"
+      - ".github/workflows/build_documentation.yaml"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   build-documentation:
